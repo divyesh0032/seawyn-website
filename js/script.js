@@ -158,6 +158,13 @@
       return;
     }
 
+    if (document.body.dataset.page === "about" || document.body.dataset.page === "contact") {
+      document.querySelectorAll(".nav-list > li > .nav-link").forEach(function (link) {
+        link.classList.toggle("is-active", link.getAttribute("data-nav") === document.body.dataset.page);
+      });
+      return;
+    }
+
     const fromTop = window.scrollY + (header ? header.offsetHeight + 40 : 80);
     let current = "home";
 
@@ -344,6 +351,7 @@
   updateShipTrack();
 
   initInquiryForm();
+  initContactForm();
   initCtaParticles();
 
   function initInquiryForm() {
@@ -529,6 +537,125 @@
       }
       showSuccess();
     });
+  }
+
+  function initContactForm() {
+    const form = document.getElementById("contact-form");
+    if (!form) return;
+
+    const panel = document.querySelector("[data-contact-panel]");
+    const success = document.querySelector("[data-contact-success]");
+    const resetBtn = document.querySelector("[data-contact-reset]");
+    const fields = {
+      name: form.elements.namedItem("name"),
+      country: form.elements.namedItem("country"),
+      product: form.elements.namedItem("product"),
+      quantity: form.elements.namedItem("quantity"),
+      message: form.elements.namedItem("message")
+    };
+
+    function setError(key, message) {
+      const input = fields[key];
+      const wrap = input && input.closest(".inquiry-field");
+      const error = document.getElementById("contact-" + key + "-error");
+      if (!wrap || !error) return;
+      if (message) {
+        wrap.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", error.id);
+        error.hidden = false;
+        error.textContent = message;
+      } else {
+        wrap.classList.remove("is-invalid");
+        input.removeAttribute("aria-invalid");
+        input.removeAttribute("aria-describedby");
+        error.hidden = true;
+        error.textContent = "";
+      }
+    }
+
+    function clearErrors() {
+      Object.keys(fields).forEach(function (key) {
+        setError(key, "");
+      });
+    }
+
+    function validateName(value) {
+      if (!value) return "Please enter your name.";
+      if (value.length < 2) return "Name must be at least 2 characters.";
+      if (!/^[A-Za-z][A-Za-z\s.'-]{1,79}$/.test(value)) return "Use letters only in your name.";
+      return "";
+    }
+
+    function validateText(value, emptyMsg, min) {
+      if (!value) return emptyMsg;
+      if (value.length < min) return "Please enter at least " + min + " characters.";
+      return "";
+    }
+
+    function validateAll() {
+      const values = {
+        name: String(fields.name.value || "").trim(),
+        country: String(fields.country.value || "").trim(),
+        product: String(fields.product.value || "").trim(),
+        quantity: String(fields.quantity.value || "").trim(),
+        message: String(fields.message.value || "").trim()
+      };
+      const errors = {
+        name: validateName(values.name),
+        country: validateText(values.country, "Please enter your country.", 2),
+        product: validateText(values.product, "Please enter the product.", 2),
+        quantity: validateText(values.quantity, "Please enter the quantity.", 1),
+        message: validateText(values.message, "Please enter your message.", 10)
+      };
+      Object.keys(errors).forEach(function (key) {
+        setError(key, errors[key]);
+      });
+      const firstInvalid = Object.keys(errors).find(function (key) {
+        return errors[key];
+      });
+      return { ok: !firstInvalid, firstInvalid: firstInvalid };
+    }
+
+    function showForm() {
+      if (panel) panel.hidden = false;
+      if (success) success.hidden = true;
+    }
+
+    function showSuccess() {
+      if (panel) panel.hidden = true;
+      if (success) success.hidden = false;
+      if (resetBtn) resetBtn.focus();
+    }
+
+    Object.keys(fields).forEach(function (key) {
+      const input = fields[key];
+      if (!input) return;
+      input.addEventListener("input", function () {
+        if (input.getAttribute("aria-invalid") === "true") validateAll();
+      });
+    });
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const result = validateAll();
+      if (!result.ok) {
+        if (result.firstInvalid && fields[result.firstInvalid]) {
+          fields[result.firstInvalid].focus();
+        }
+        return;
+      }
+      showSuccess();
+    });
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        form.reset();
+        clearErrors();
+        showForm();
+        if (fields.name) fields.name.focus();
+      });
+    }
   }
 
   function initCtaParticles() {

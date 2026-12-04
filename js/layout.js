@@ -4,6 +4,8 @@
   var page = document.body.getAttribute("data-page") || "home";
   var backTargets = {
     home: "#home",
+    about: "#about-top",
+    contact: "#contact-top",
     spices: "#spices-top",
     pulses: "#pulses-top"
   };
@@ -40,6 +42,12 @@
 
     if (page === "spices" || page === "pulses") {
       if (dropBtn) dropBtn.classList.add("is-active");
+      return;
+    }
+
+    if (page === "about" || page === "contact") {
+      var pageLink = document.querySelector('.nav-list > li > .nav-link[data-nav="' + page + '"]');
+      if (pageLink) pageLink.classList.add("is-active");
       return;
     }
 

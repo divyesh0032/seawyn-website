@@ -353,6 +353,99 @@
   initInquiryForm();
   initContactForm();
   initCtaParticles();
+  initZoneSlider();
+
+  function initZoneSlider() {
+    const root = document.querySelector("[data-zone-slider]");
+    if (!root) return;
+
+    const slides = Array.prototype.slice.call(root.querySelectorAll("[data-zone-slide]"));
+    const tabs = Array.prototype.slice.call(root.querySelectorAll("[data-zone-tab]"));
+    const progress = root.querySelector("[data-zone-progress]");
+    const prevBtn = root.querySelector("[data-zone-prev]");
+    const nextBtn = root.querySelector("[data-zone-next]");
+    if (!slides.length || !tabs.length) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let index = 0;
+    let timer = null;
+    const delay = 5000;
+
+    function show(nextIndex) {
+      index = (nextIndex + slides.length) % slides.length;
+
+      slides.forEach(function (slide, i) {
+        const active = i === index;
+        slide.classList.toggle("is-active", active);
+        if (active) {
+          slide.removeAttribute("hidden");
+        } else {
+          slide.setAttribute("hidden", "");
+        }
+      });
+
+      tabs.forEach(function (tab, i) {
+        const active = i === index;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      if (progress) {
+        progress.classList.remove("is-running");
+        void progress.offsetWidth;
+        if (!reduceMotion) progress.classList.add("is-running");
+        else progress.style.width = "100%";
+      }
+    }
+
+    function start() {
+      stop();
+      if (reduceMotion) return;
+      timer = window.setInterval(function () {
+        show(index + 1);
+      }, delay);
+    }
+
+    function stop() {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const target = Number(tab.getAttribute("data-zone-tab"));
+        if (Number.isNaN(target)) return;
+        show(target);
+        start();
+      });
+    });
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", function () {
+        show(index - 1);
+        start();
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function () {
+        show(index + 1);
+        start();
+      });
+    }
+
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("mouseleave", start);
+    root.addEventListener("focusin", stop);
+    root.addEventListener("focusout", function (event) {
+      if (!root.contains(event.relatedTarget)) start();
+    });
+
+    show(0);
+    start();
+  }
 
   function initInquiryForm() {
     const dialog = document.getElementById("inquiry");
